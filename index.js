@@ -118,6 +118,18 @@ app.patch('/paymentSuccess' , async (req , res ) => {
   console.log(sessionId)
     const session = await stripe.checkout.sessions.retrieve(sessionId)
     
+
+    const transactionId = session.payment_intent;
+    const query = {transactionId : transactionId}
+    const paymentExist = await paymentsCollection.findOne(query)
+    if(paymentExist) {
+      return res.send({message : "already Exist" ,
+         transactionId,
+         trackingId : paymentExist.trackingId
+        })
+    }
+
+
     const trackingId = generateTrackingId()
 
     if(session.payment_status === "paid") {
@@ -126,7 +138,7 @@ app.patch('/paymentSuccess' , async (req , res ) => {
       const update = {
         $set: {
           payment_status : "paid",
-          trackingId: trackingId
+          trackingId: trackingId,
         }
       }
       const result = await parcelsCollection.updateOne(query,update)
@@ -140,6 +152,7 @@ app.patch('/paymentSuccess' , async (req , res ) => {
         transactionId : session.payment_intent,
         paymentStatus : session.payment_status,
         paidAt: new Date(),
+        trackingId: trackingId
         
 
       }
@@ -161,8 +174,19 @@ app.patch('/paymentSuccess' , async (req , res ) => {
 })
 
 
+// payment related apis 
 
-
+app.get('payments' , async (req , res ) => {
+    const email = req.query.email;
+    const query  = {}
+    if(email) {
+      query.customerEmail = email
+    }
+  const cursor = paymentsCollection.findOne(query)
+  const result =  await cursor.toArray()
+  res.send(result)
+}
+)
 
 
 
