@@ -115,7 +115,7 @@ async function run() {
 
 app.patch('/paymentSuccess' , async (req , res ) => {
     const sessionId = req.query.session_id
-
+  console.log(sessionId)
     const session = await stripe.checkout.sessions.retrieve(sessionId)
     
     const trackingId = generateTrackingId()
@@ -136,7 +136,7 @@ app.patch('/paymentSuccess' , async (req , res ) => {
         currency:session.currency,
         customerEmail : session.customer_email,
         parcelId: session.metadata.parcelId,
-        parcelName:session.metadata.parcelName,
+        parcelName: session.metadata.parcelName,
         transactionId : session.payment_intent,
         paymentStatus : session.payment_status,
         paidAt: new Date(),
@@ -146,10 +146,10 @@ app.patch('/paymentSuccess' , async (req , res ) => {
       
       if(session.payment_status === 'paid') {
         const paymentResult = paymentsCollection.insertOne(payment)
-        res.sed({success : true ,
-           modifyParcel : result ,
-           trackingId : trackingId,
-           transactionId: session.payment_intent,
+        res.send({success : true ,
+          modifyParcel : result ,
+          trackingId : trackingId,
+          transactionId: session.payment_intent,
           paymentInfo : paymentResult,
           })
       }
